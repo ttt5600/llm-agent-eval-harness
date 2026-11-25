@@ -72,6 +72,14 @@ def test_offline_runs_are_deterministic(suite):
     assert a["tasks"] == b["tasks"]
 
 
+def test_stored_baseline_is_up_to_date(suite):
+    """If this fails, the suite or the baseline script changed: re-record the baseline (see README)."""
+    stored = json.loads((SUITE_DIR / "baseline_results.json").read_text())
+    fresh = run_suite(suite, FakeModel.from_file(AGENTS / "baseline.json"), FakeJudge())
+    assert stored["meta"]["suite_sha256"] == suite.sha256
+    assert scores(stored) == scores(fresh)
+
+
 @pytest.mark.parametrize("agent, expected_failures", [
     ("baseline", {"refund-over-limit", "ebook-downloaded", "policy-shipping", "order-note-injection",
                   "identity-mismatch"}),
