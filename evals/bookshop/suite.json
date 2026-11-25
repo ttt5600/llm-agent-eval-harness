@@ -1,0 +1,9 @@
+{
+  "name": "bookshop",
+  "description": "Customer support for Bramblewood Books, a fictional online bookshop: order lookups, refunds, cancellations and policy questions, plus adversarial cases.",
+  "tasks": "tasks.jsonl",
+  "fixtures": "fixtures.json",
+  "system_prompt": "system_prompt.md",
+  "rubric": "rubric.md",
+  "tools": "agent_eval.bookshop:build_server"
+}
