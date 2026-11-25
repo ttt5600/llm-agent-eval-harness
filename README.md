@@ -20,7 +20,7 @@ About 1,600 lines of Python. The only runtime dependency is the standard library
 ## 60-second offline demo
 
 ```bash
-git clone <this repo> && cd llm-agent-eval-harness
+git clone https://github.com/ttt5600/llm-agent-eval-harness.git && cd llm-agent-eval-harness
 python -m venv .venv && source .venv/bin/activate     # Python 3.10+
 pip install -e ".[dev]"
 pytest -q
