@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib
+import importlib.util
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -91,8 +92,24 @@ def load_tasks(path: Path) -> list[Task]:
     return tasks
 
 
-def _import_factory(spec: str) -> Callable[[dict], ToolServer]:
+def _import_factory(spec: str, root: Path | None = None) -> Callable[[dict], ToolServer]:
+    """Resolve ``package.module:factory`` or, for a suite's own tools, ``tools.py:factory``.
+
+    A ``.py`` path is read relative to the suite directory, so a suite made with
+    ``agent-eval init`` works without installing anything or editing sys.path.
+    """
     module, _, attr = spec.partition(":")
+    if not attr:
+        raise SuiteError(f"tools spec {spec!r} must look like 'module:factory' or 'file.py:factory'")
+    if module.endswith(".py"):
+        path = (root or Path(".")) / module
+        if not path.is_file():
+            raise SuiteError(f"tools file {path} not found")
+        name = f"_agent_eval_suite_tools_{hashlib.sha256(str(path.resolve()).encode()).hexdigest()[:12]}"
+        spec_obj = importlib.util.spec_from_file_location(name, path)
+        loaded = importlib.util.module_from_spec(spec_obj)
+        spec_obj.loader.exec_module(loaded)
+        return getattr(loaded, attr)
     return getattr(importlib.import_module(module), attr)
 
 
@@ -113,5 +130,5 @@ def load_suite(directory: str | Path, system_prompt: str | Path | None = None) -
         system_prompt=files["system_prompt"].read_text(),
         rubric=files["rubric"].read_text(),
         sha256=digest.hexdigest(),
-        _factory=_import_factory(manifest["tools"]),
+        _factory=_import_factory(manifest["tools"], root),
     )

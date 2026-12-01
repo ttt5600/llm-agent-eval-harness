@@ -63,6 +63,20 @@ What the demo shows:
 `demo_out/report.md` has the full report: summary, comparison, pass rate by
 category, which checks failed, a per-task table and failure details.
 
+## Evaluate your own agent
+
+```bash
+agent-eval init evals/my-agent          # a small working suite to edit: tools, fixtures, tasks, rubric
+agent-eval lint --suite evals/my-agent
+agent-eval run  --suite evals/my-agent --model fake:evals/my-agent/agents/smoke.json --out runs/smoke.json
+```
+
+The scaffold is a four-task subscription-billing example that lints clean and passes with its scripted
+`smoke` agent. Replace `tools.py` with mock versions of your agent's tools (the manifest points at
+`tools.py:build_server`, loaded from the suite directory, so nothing needs installing), describe the
+starting world in `fixtures.json`, and write tasks in `tasks.jsonl`. Then run a real model with
+`--model anthropic --judge anthropic --yes`, store a baseline, and call `agent-eval gate` from CI (see "Statistics and the gate" and `.github/workflows/ci.yml`).
+
 ## Architecture
 
 ```text
