@@ -1,4 +1,4 @@
-"""Command-line entry point: ``agent-eval {lint,run,report,gate,demo}``."""
+"""Command-line entry point: ``agent-eval {init,lint,run,report,gate,demo}``."""
 from __future__ import annotations
 
 import argparse
@@ -113,6 +113,19 @@ def cmd_demo(args) -> int:
     return 0
 
 
+def cmd_init(args) -> int:
+    from .scaffold import init_suite
+    try:
+        root = init_suite(args.directory, args.name)
+    except FileExistsError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print(f"created {root}/ (suite.json, tools.py, fixtures.json, tasks.jsonl, system_prompt.md, rubric.md, agents/smoke.json)")
+    print(f"next: agent-eval lint --suite {root} && "
+          f"agent-eval run --suite {root} --model fake:{root}/agents/smoke.json --out runs/smoke.json")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="agent-eval", description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
@@ -120,6 +133,11 @@ def build_parser() -> argparse.ArgumentParser:
     def stats_args(sp):
         sp.add_argument("--n-boot", type=int, default=10_000, help="bootstrap resamples (default 10000)")
         sp.add_argument("--seed", type=int, default=0, help="bootstrap seed (default 0)")
+
+    sp = sub.add_parser("init", help="scaffold a new suite for your own agent (working example to edit)")
+    sp.add_argument("directory")
+    sp.add_argument("--name", help="suite name (default: the directory name)")
+    sp.set_defaults(func=cmd_init)
 
     sp = sub.add_parser("lint", help="check a suite for leaks, duplicates and broken task specs")
     sp.add_argument("--suite", default="evals/bookshop")

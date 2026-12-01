@@ -31,6 +31,12 @@ jobs:
         run: agent-eval report runs/candidate.json --baseline evals/bookshop/baseline_results.json --out runs/report.md
       - name: Regression gate against the stored baseline
         run: agent-eval gate --baseline evals/bookshop/baseline_results.json --candidate runs/candidate.json
+      - name: Scaffold a new suite and run its smoke agent (agent-eval init works end to end)
+        run: |
+          agent-eval init runs/scaffold
+          agent-eval lint --suite runs/scaffold
+          agent-eval run --suite runs/scaffold --model fake:runs/scaffold/agents/smoke.json --out runs/scaffold_smoke.json --quiet
+          agent-eval gate --baseline runs/scaffold_smoke.json --candidate runs/scaffold_smoke.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
