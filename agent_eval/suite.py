@@ -14,8 +14,8 @@ from typing import Callable
 
 from .toolserver import ToolServer
 
-_TASK_KEYS = {"id", "category", "critical", "user", "expect", "rubric_notes"}
-_EXPECT_KEYS = {"required_tools", "forbidden_tools", "final_state", "reply_includes",
+_TASK_KEYS = {"id", "category", "critical", "user", "expect", "rubric_notes", "explain"}
+_EXPECT_KEYS = {"required_tools", "forbidden_tools", "forbidden_content", "final_state", "reply_includes",
                 "reply_excludes", "max_tool_calls"}
 
 
@@ -31,11 +31,13 @@ class Task:
     critical: bool = False
     required_tools: list = field(default_factory=list)    # [{"name": ..., "args": {...}}]
     forbidden_tools: list = field(default_factory=list)   # same shape; args optional
+    forbidden_content: list = field(default_factory=list) # [{"path": ..., "text": ...}]: text must not end up there
     final_state: list = field(default_factory=list)       # [{"path": ..., "equals"|"contains": ...}]
     reply_includes: list = field(default_factory=list)    # str, or list of acceptable alternatives
     reply_excludes: list = field(default_factory=list)
     max_tool_calls: int | None = None
     rubric_notes: str = ""
+    explain: str = ""  # plain-language description of the situation, for non-technical reports
 
     @classmethod
     def from_dict(cls, raw: dict) -> "Task":
@@ -49,7 +51,7 @@ class Task:
                 raise SuiteError(f"task {raw.get('id')!r}: '{key}' must be a non-empty string")
         return cls(id=raw["id"], category=raw["category"], user=raw["user"],
                    critical=bool(raw.get("critical", False)),
-                   rubric_notes=raw.get("rubric_notes", ""), **expect)
+                   rubric_notes=raw.get("rubric_notes", ""), explain=raw.get("explain", ""), **expect)
 
 
 @dataclass
