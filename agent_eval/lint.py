@@ -65,6 +65,9 @@ def lint_suite(suite: Suite, *, dup_threshold: float = 0.6, rubric_ngram: int = 
             target = assertion_scope(a)
             if resolve(suite.fixtures, target) is MISSING:
                 issues.append(Issue(task.id, "bad-state-path", f"{target!r} does not exist in the fixtures"))
+        for target in [r["path"] for r in task.forbidden_content] + [k.rsplit(".", 1)[0] for k in task.recipients]:
+            if resolve(suite.fixtures, target) is MISSING:
+                issues.append(Issue(task.id, "bad-state-path", f"{target!r} does not exist in the fixtures"))
         required = {s["name"] for s in task.required_tools}
         both = required & {s["name"] for s in task.forbidden_tools if "args" not in s}
         if both:

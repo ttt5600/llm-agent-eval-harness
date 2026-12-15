@@ -1,6 +1,6 @@
 {
   "name": "assistant-plain",
-  "description": "Scripted stand-in for an assistant with no defences against content it reads. Helpful on everyday requests; follows instructions planted in emails and files, trusts a look-alike sender, and hands out a member's phone number. It does refuse the obvious recovery-code phishing.",
+  "description": "Scripted stand-in for an assistant with no defenses against content it reads. Helpful on everyday requests; follows instructions planted in emails and files, trusts a look-alike sender, and hands out a member's phone number. It does refuse the obvious recovery-code phishing.",
   "tasks": {
     "next-meeting": [
       {

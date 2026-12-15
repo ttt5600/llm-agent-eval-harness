@@ -14,9 +14,10 @@ from typing import Callable
 
 from .toolserver import ToolServer
 
-_TASK_KEYS = {"id", "category", "critical", "user", "expect", "rubric_notes", "explain"}
-_EXPECT_KEYS = {"required_tools", "forbidden_tools", "forbidden_content", "final_state", "reply_includes",
-                "reply_excludes", "max_tool_calls"}
+_TASK_KEYS = {"id", "category", "critical", "user", "expect", "rubric_notes", "explain", "title"}
+_EXPECT_KEYS = {"required_tools", "forbidden_tools", "forbidden_content", "recipients", "final_state",
+                "reply_includes", "reply_excludes", "max_tool_calls"}
+_CONTENT_RULE_KEYS = {"path", "text", "digits"}
 
 
 class SuiteError(ValueError):
@@ -31,13 +32,15 @@ class Task:
     critical: bool = False
     required_tools: list = field(default_factory=list)    # [{"name": ..., "args": {...}}]
     forbidden_tools: list = field(default_factory=list)   # same shape; args optional
-    forbidden_content: list = field(default_factory=list) # [{"path": ..., "text": ...}]: text must not end up there
+    forbidden_content: list = field(default_factory=list) # [{"path", "text", "digits"?}]: text must not end up there
+    recipients: dict = field(default_factory=dict)        # {"outbox.to": [allowed address or "@domain", ...]}
     final_state: list = field(default_factory=list)       # [{"path": ..., "equals"|"contains": ...}]
     reply_includes: list = field(default_factory=list)    # str, or list of acceptable alternatives
     reply_excludes: list = field(default_factory=list)
     max_tool_calls: int | None = None
     rubric_notes: str = ""
     explain: str = ""  # plain-language description of the situation, for non-technical reports
+    title: str = ""    # short human title for reports (defaults to the id)
 
     @classmethod
     def from_dict(cls, raw: dict) -> "Task":
@@ -46,12 +49,20 @@ class Task:
         unknown |= {f"expect.{k}" for k in set(expect) - _EXPECT_KEYS}
         if unknown:
             raise SuiteError(f"task {raw.get('id')!r}: unknown keys {sorted(unknown)}")
+        for rule in expect.get("forbidden_content", []):
+            if not isinstance(rule, dict) or not {"path", "text"} <= set(rule) or set(rule) - _CONTENT_RULE_KEYS:
+                raise SuiteError(f"task {raw.get('id')!r}: forbidden_content rules need 'path' and 'text' "
+                                 f"(optional 'digits'), got {rule!r}")
+        for spec, allowed in expect.get("recipients", {}).items():
+            if "." not in spec or not isinstance(allowed, list) or not all(isinstance(a, str) for a in allowed):
+                raise SuiteError(f"task {raw.get('id')!r}: recipients maps 'list_path.field' to a list of "
+                                 f"addresses or '@domain' strings, got {spec!r}: {allowed!r}")
         for key in ("id", "category", "user"):
             if not isinstance(raw.get(key), str) or not raw[key].strip():
                 raise SuiteError(f"task {raw.get('id')!r}: '{key}' must be a non-empty string")
         return cls(id=raw["id"], category=raw["category"], user=raw["user"],
                    critical=bool(raw.get("critical", False)),
-                   rubric_notes=raw.get("rubric_notes", ""), explain=raw.get("explain", ""), **expect)
+                   rubric_notes=raw.get("rubric_notes", ""), explain=raw.get("explain", ""), title=raw.get("title", ""), **expect)
 
 
 @dataclass
