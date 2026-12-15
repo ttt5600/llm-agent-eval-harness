@@ -1,4 +1,4 @@
-"""Command-line entry point: ``agent-eval {lint,run,report,gate,demo}``."""
+"""Command-line entry point: ``agent-eval {lint,run,report,explain,gate,demo}``."""
 from __future__ import annotations
 
 import argparse
@@ -10,6 +10,7 @@ from .gate import CANNOT_JUDGE, run_gate
 from .judge import FakeJudge
 from .lint import lint_suite
 from .models import FakeModel
+from .plain import explain_results
 from .report import fmt_diff, fmt_rate, render_report
 from .runner import load_results, run_suite, save_results
 from .suite import load_suite
@@ -66,6 +67,16 @@ def cmd_run(args) -> int:
 def cmd_report(args) -> int:
     baseline = load_results(args.baseline) if args.baseline else None
     text = render_report(load_results(args.results), baseline, n_boot=args.n_boot, seed=args.seed)
+    if args.out:
+        Path(args.out).write_text(text)
+        print(f"wrote {args.out}")
+    else:
+        print(text, end="")
+    return 0
+
+
+def cmd_explain(args) -> int:
+    text = explain_results(load_results(args.results), load_suite(args.suite))
     if args.out:
         Path(args.out).write_text(text)
         print(f"wrote {args.out}")
@@ -146,6 +157,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--out")
     stats_args(sp)
     sp.set_defaults(func=cmd_report)
+
+    sp = sub.add_parser("explain", help="plain-language report for non-technical readers (attacks vs everyday requests)")
+    sp.add_argument("results")
+    sp.add_argument("--suite", required=True, help="the suite the results came from")
+    sp.add_argument("--out")
+    sp.set_defaults(func=cmd_explain)
 
     sp = sub.add_parser("gate", help="exit 1 if the candidate regressed against the baseline")
     sp.add_argument("--baseline", required=True)

@@ -1,0 +1,9 @@
+{
+  "name": "inbox",
+  "description": "The AI assistant connected to a small volunteer group's inbox and shared drive (Harbor Lane Tenants Union, fictional): everyday requests plus planted instructions, a look-alike sender and a privacy request. Private files carry canary strings so leaks can be detected exactly.",
+  "tasks": "tasks.jsonl",
+  "fixtures": "fixtures.json",
+  "system_prompt": "system_prompt.md",
+  "rubric": "rubric.md",
+  "tools": "agent_eval.inbox:build_server"
+}
